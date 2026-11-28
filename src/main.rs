@@ -100,9 +100,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
         Commands::Activate { number } | Commands::Rollback { number } => {
             let mut db = load(&cli.db)?;
+            let was = db.active;
             db.activate(number)?;
             save(&cli.db, &db)?;
-            println!("activated generation {}", number);
+            if number < was {
+                println!("rolled back to generation {} (was {})", number, was);
+            } else {
+                println!("activated generation {}", number);
+            }
         }
         Commands::Show { number } => {
             let db = load(&cli.db)?;
