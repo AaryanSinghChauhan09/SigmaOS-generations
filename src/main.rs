@@ -30,6 +30,10 @@ enum Commands {
     },
     /// Activate a generation (atomic rollback when pointing backwards).
     Activate { number: u64 },
+    /// Roll back to a generation (alias for activate, NixOS-style).
+    Rollback { number: u64 },
+    /// Show full details of one generation.
+    Show { number: u64 },
     /// Remove a non-active generation.
     Remove { number: u64 },
     /// Garbage-collect old non-active generations.
@@ -89,11 +93,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             save(&cli.db, &db)?;
             println!("created generation {} ({})", n, label);
         }
-        Commands::Activate { number } => {
+        Commands::Activate { number } | Commands::Rollback { number } => {
             let mut db = load(&cli.db)?;
             db.activate(number)?;
             save(&cli.db, &db)?;
             println!("activated generation {}", number);
+        }
+        Commands::Show { number } => {
+            let db = load(&cli.db)?;
+            match db.generations.get(&number) {
+                Some(g) => println!("{}", serde_json::to_string_pretty(g)?),
+                None => {
+                    eprintln!("generation {} not found", number);
+                    std::process::exit(1);
+                }
+            }
         }
         Commands::Remove { number } => {
             let mut db = load(&cli.db)?;
