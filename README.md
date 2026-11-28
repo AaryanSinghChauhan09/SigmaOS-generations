@@ -1,8 +1,6 @@
 # SigmaOS-generations
 
-SigmaOS component: **generations** — Debian-style release generations
-(stable/testing/unstable + updates/security) with apt-style pin
-priorities, per DISTRO_INSPIRATION_PLAN.
+SigmaOS component: **generations** — immutable system generations (NixOS-inspired). Every system state change produces a new Generation recording label, state hash, and timestamp. Activation is an atomic `active` pointer swap; rollback re-activates an older generation; GC keeps the active generation plus N newest. Single JSON doc, atomic tmp+rename writes.
 
 ## Structure
 
@@ -32,9 +30,4 @@ Related SigmaOS **Package Management** repositories:
 - [SigmaOS-rollback](../SigmaOS-rollback/README.md) — SigmaOS transactional rollback manager
 - [SigmaOS-atomic-root](../SigmaOS-atomic-root/README.md) — SigmaOS atomic root updates
 - [SigmaOS-efi-boot](../SigmaOS-efi-boot/README.md) — SigmaOS EFI boot integration
-- [SigmaOS-update-system](../SigmaOS-update-system/README.md) — SigmaOS rolling-release update manager
-- [SigmaOS-rollback](../SigmaOS-rollback/README.md) — SigmaOS transactional rollback manager
-- [SigmaOS-atomic-root](../SigmaOS-atomic-root/README.md) — SigmaOS atomic root updates
-- [SigmaOS-efi-boot](../SigmaOS-efi-boot/README.md) — SigmaOS EFI boot integration
 - [SigmaOS-recovery-system](../SigmaOS-recovery-system/README.md) — SigmaOS snapshot & recovery utility
-- [SigmaOS-rollback](../SigmaOS-rollback/README.md) — SigmaOS transactional rollback manager
