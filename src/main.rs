@@ -76,9 +76,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             }
             for g in db.list() {
                 let mark = if g.number == db.active { "*" } else { " " };
+                let note = if g.note.is_empty() {
+                    String::new()
+                } else {
+                    format!("  {}", g.note)
+                };
                 println!(
-                    "{} gen {:>3}  {:<24} {:<16} {}",
-                    mark, g.number, g.label, g.state_hash, g.created_unix
+                    "{} gen {:>3}  {:<24} {:<16} {}{}",
+                    mark, g.number, g.label, g.state_hash, g.created_unix, note
                 );
             }
         }
