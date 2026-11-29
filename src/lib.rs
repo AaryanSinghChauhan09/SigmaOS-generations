@@ -295,4 +295,25 @@ mod tests {
         let d = GenerationDb::load(&dir.path().join("nope.json")).unwrap();
         assert!(d.generations.is_empty());
     }
+
+    #[test]
+    fn list_returns_all_generations() {
+        let mut d = db();
+        d.create("a", "h1", 1).unwrap();
+        d.create("b", "h2", 2).unwrap();
+        d.create("c", "h3", 3).unwrap();
+        let list = d.list();
+        assert_eq!(list.len(), 3);
+        assert_eq!(list[0].number, 3); // newest first
+        assert_eq!(list[1].number, 2);
+        assert_eq!(list[2].number, 1);
+    }
+
+    #[test]
+    fn default_path_returns_xdg_path() {
+        let path = GenerationDb::default_path();
+        assert!(path.is_some());
+        let p = path.unwrap();
+        assert!(p.to_string_lossy().contains("generations"));
+    }
 }
