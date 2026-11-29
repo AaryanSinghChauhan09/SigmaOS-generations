@@ -316,4 +316,153 @@ mod tests {
         let p = path.unwrap();
         assert!(p.to_string_lossy().contains("generations"));
     }
+
+    #[test]
+    fn remove_nonexistent_errors() {
+        let mut d = db();
+        d.create("a", "h1", 1).unwrap();
+        assert_eq!(d.remove(99), Err(GenError::NotFound(99)));
+    }
+
+    #[test]
+    fn remove_non_active_succeeds() {
+        let mut d = db();
+        d.create("a", "h1", 1).unwrap();
+        d.create("b", "h2", 2).unwrap();
+        d.activate(2).unwrap();
+        d.remove(1).unwrap();
+        assert!(!d.generations.contains_key(&1));
+        assert!(d.generations.contains_key(&2));
+    }
+
+    #[test]
+    fn numbers_not_reused_after_remove() {
+        let mut d = db();
+        d.create("a", "h1", 1).unwrap();
+        d.create("b", "h2", 2).unwrap();
+        d.activate(2).unwrap();
+        d.remove(1).unwrap();
+        // Next create gets number 3, not reusing 1
+        assert_eq!(d.create("c", "h3", 3).unwrap(), 3);
+    }
+
+    #[test]
+    fn next_number_survives_save_load() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("gen.json");
+        let mut d = db();
+        d.create("a", "h1", 1).unwrap();
+        d.create("b", "h2", 2).unwrap();
+        d.save(&path).unwrap();
+        let mut loaded = GenerationDb::load(&path).unwrap();
+        assert_eq!(loaded.create("c", "h3", 3).unwrap(), 3);
+    }
+
+    #[test]
+    fn gc_empty_db_returns_empty() {
+        let mut d = db();
+        assert!(d.gc().is_empty());
+    }
+
+    #[test]
+    fn gc_keeps_active_regardless_of_age() {
+        let mut d = db();
+        d.max_keep = 0;
+        d.create("old", "h1", 1).unwrap(); // gen 1, auto-active
+        d.create("new1", "h2", 2).unwrap();
+        d.create("new2", "h3", 3).unwrap();
+        // Activate the OLDEST generation
+        d.activate(1).unwrap();
+        let removed = d.gc();
+        // Active (1) kept; non-active 2,3 removed since max_keep=0
+        assert_eq!(removed, vec![2, 3]);
+        assert!(d.generations.contains_key(&1));
+    }
+
+    #[test]
+    fn gc_max_keep_zero_removes_all_non_active() {
+        let mut d = db();
+        d.max_keep = 0;
+        d.create("a", "h1", 1).unwrap();
+        d.create("b", "h2", 2).unwrap();
+        let removed = d.gc();
+        assert_eq!(removed, vec![2]);
+        assert_eq!(d.generations.len(), 1);
+    }
+
+    #[test]
+    fn create_stores_all_fields() {
+        let mut d = db();
+        let n = d.create("weekly", "sha256:abc", 1700000000).unwrap();
+        let g = &d.generations[&n];
+        assert_eq!(g.number, n);
+        assert_eq!(g.label, "weekly");
+        assert_eq!(g.state_hash, "sha256:abc");
+        assert_eq!(g.created_unix, 1700000000);
+        assert_eq!(g.note, "");
+    }
+
+    #[test]
+    fn create_trims_label_check() {
+        let mut d = db();
+        // Whitespace-only label rejected
+        assert_eq!(d.create("   ", "h", 1), Err(GenError::EmptyLabel));
+        // Label with surrounding whitespace is stored as-is (only emptiness checked)
+        assert!(d.create("  ok  ", "h", 1).is_ok());
+    }
+
+    #[test]
+    fn activate_zero_errors() {
+        let mut d = db();
+        d.create("a", "h1", 1).unwrap();
+        // Generation 0 never exists
+        assert_eq!(d.activate(0), Err(GenError::NotFound(0)));
+    }
+
+    #[test]
+    fn active_generation_none_when_no_generations() {
+        let d = db();
+        assert!(d.active_generation().is_none());
+        assert!(d.list().is_empty());
+    }
+
+    #[test]
+    fn load_corrupt_file_errors() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("bad.json");
+        std::fs::write(&path, "{not valid json").unwrap();
+        assert!(matches!(
+            GenerationDb::load(&path),
+            Err(GenError::Json(_))
+        ));
+    }
+
+    #[test]
+    fn load_preserves_custom_max_keep() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("gen.json");
+        let mut d = db();
+        d.max_keep = 10;
+        d.create("a", "h1", 1).unwrap();
+        d.save(&path).unwrap();
+        let loaded = GenerationDb::load(&path).unwrap();
+        assert_eq!(loaded.max_keep, 10);
+    }
+
+    #[test]
+    fn remove_then_gc_does_not_affect_count() {
+        let mut d = db();
+        d.max_keep = 5;
+        for i in 0..5 {
+            d.create(&format!("g{}", i), &format!("h{}", i), i).unwrap();
+        }
+        d.activate(3).unwrap();
+        d.remove(1).unwrap();
+        d.remove(2).unwrap();
+        // 3 non-active remain (4 gens - active - 2 removed = wait: gens 1-5? no, 0-4)
+        // generations: 1,2,3,4,5 with active=3, removed 1,2 -> remaining non-active: 4,5
+        let removed = d.gc();
+        assert!(removed.is_empty()); // only 2 non-active, under max_keep
+        assert_eq!(d.generations.len(), 3);
+    }
 }
