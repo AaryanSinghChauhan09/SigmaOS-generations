@@ -431,10 +431,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("bad.json");
         std::fs::write(&path, "{not valid json").unwrap();
-        assert!(matches!(
-            GenerationDb::load(&path),
-            Err(GenError::Json(_))
-        ));
+        assert!(matches!(GenerationDb::load(&path), Err(GenError::Json(_))));
     }
 
     #[test]
