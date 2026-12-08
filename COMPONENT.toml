@@ -9,7 +9,7 @@ version = "0.1.0"
 format = "source"
 id = "sigmaos-generations"
 license = "GPL-3.0-or-later"
-description = ""
+description = "Immutable system generations with atomic activation and rollback."
 
 [component.metadata]
 category = "sigmaos"
