@@ -1,6 +1,6 @@
 ---
 name: sigmaos-generations-maintenance
-description: Maintain SigmaOS-generations (sigmaos): Immutable system generations with atomic activation and rollback.
+description: "Maintain SigmaOS-generations (sigmaos): Immutable system generations with atomic activation and rollback."
 ---
 
 # SigmaOS-generations Maintenance & Parity Skill
