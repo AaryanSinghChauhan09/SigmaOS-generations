@@ -1,33 +1,57 @@
 # SigmaOS-generations
 
-SigmaOS component: **generations** — immutable system generations (NixOS-inspired). Every system state change produces a new Generation recording label, state hash, and timestamp. Activation is an atomic `active` pointer swap; rollback re-activates an older generation; GC keeps the active generation plus N newest. Single JSON doc, atomic tmp+rename writes.
+Immutable system generations for SigmaOS — NixOS-inspired generation
+management. Every system state change produces a new `Generation`
+recording a label, state hash, and timestamp; activation is an atomic
+pointer swap and rollback re-activates an older generation.
 
-## Structure
+- **Category:** System
+- **Language:** Rust
 
-- `src/lib.rs` — library implementation
-- `src/main.rs` — CLI entry point
-- `docs/` — architecture, principles, testing, security docs
+## Model
 
-## License
+`GenerationDb` is a single JSON document (`generations` map +
+`active` pointer + `next_number` + `max_keep`, default 10) written
+atomically via tmp+rename (`save`/`load`, default path
+`~/.local/share/sigmaos/generations.json`).
 
-GPL-3.0-or-later
-## Documentation
+- Generation numbers are monotonic and never reused.
+- The first generation auto-activates (NixOS first-boot behaviour).
+- `remove` refuses to delete the active generation.
+- `gc` keeps the active generation plus the `max_keep` newest
+  non-active ones and returns the removed numbers.
+- `activate`/`rollback` only move the pointer — callers perform the
+  actual state switch; this crate tracks intent.
 
-Wiki documentation is available in the SigmaOS Wiki Staging repository:
+## CLI (`sigma-gen`)
 
-- [SigmaOS Wiki Staging](https://github.com/AaryanSinghChauhan09/sigmaos-wiki-staging#SigmaOS-generations) - Full Wiki documentation for all SigmaOS components
+```
+sigma-gen list                              # newest first
+sigma-gen create <label> <hash> [--note <n>]
+sigma-gen activate <number>                 # atomic pointer swap
+sigma-gen rollback <number>                 # NixOS-style alias for activate
+sigma-gen show <number>                     # full details
+sigma-gen remove <number>                   # non-active only
+sigma-gen gc                                # prune old non-active gens
+sigma-gen status                            # show active generation
+sigma-gen set-max-keep <n>                  # gc retention
+sigma-gen --db <path> <command>             # override db path
+```
+
+## Build & Test
+
+```sh
+cargo build
+cargo test
+cargo clippy -- -D warnings
+cargo fmt --check
+```
+
+Part of the SigmaOS multi-repository component ecosystem.
 
 ## See Also
 
-Related SigmaOS **Package Management** repositories:
-
-- [SigmaOS-build-system](https://github.com/AaryanSinghChauhan09/SigmaOS-build-system) — SigmaOS package build system
-- [SigmaOS-ports](https://github.com/AaryanSinghChauhan09/SigmaOS-ports) — SigmaOS ports tree
-- [SigmaOS-dkms](https://github.com/AaryanSinghChauhan09/SigmaOS-dkms) — SigmaOS dynamic kernel module support
-- [SigmaOS-pkg-core](https://github.com/AaryanSinghChauhan09/SigmaOS-pkg-core) — SigmaOS package database & records
-- [SigmaOS-pkg-solver](https://github.com/AaryanSinghChauhan09/SigmaOS-pkg-solver) — SigmaOS dependency solver
-- [SigmaOS-update-system](https://github.com/AaryanSinghChauhan09/SigmaOS-update-system) — SigmaOS rolling-release update manager
-- [SigmaOS-rollback](https://github.com/AaryanSinghChauhan09/SigmaOS-rollback) — SigmaOS transactional rollback manager
-- [SigmaOS-atomic-root](https://github.com/AaryanSinghChauhan09/SigmaOS-atomic-root) — SigmaOS atomic root updates
-- [SigmaOS-efi-boot](https://github.com/AaryanSinghChauhan09/SigmaOS-efi-boot) — SigmaOS EFI boot integration
-- [SigmaOS-recovery-system](https://github.com/AaryanSinghChauhan09/SigmaOS-recovery-system) — SigmaOS snapshot & recovery utility
+- [SigmaOS-atomic-root](https://github.com/AaryanSinghChauhan09/SigmaOS-atomic-root) — atomic root updates
+- [SigmaOS-rollback](https://github.com/AaryanSinghChauhan09/SigmaOS-rollback) — transactional rollback manager
+- [SigmaOS-timeshift](https://github.com/AaryanSinghChauhan09/SigmaOS-timeshift) — system snapshot engine
+- [SigmaOS-ISO](https://github.com/AaryanSinghChauhan09/SigmaOS-ISO) — bootable images + installers
