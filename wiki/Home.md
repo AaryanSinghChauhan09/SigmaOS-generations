@@ -1,6 +1,6 @@
 # SigmaOS-generations
 
-SigmaOS -generations component.
+Immutable system generations with atomic activation and rollback.
 
 ## Overview
 
