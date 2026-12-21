@@ -8,7 +8,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-generations
 - **Description:** Immutable system generations with atomic activation and rollback.
-- **Implementation:** Rust crate — 2 source file(s), ~622 LOC
+- **Implementation:** Rust — 2 source file(s), ~622 LOC + 1 shell script(s), ~79 LOC
 - **Language:** rust · **Maturity:** Stable
 - **Tests:** no `tests/` dir · **CI workflows:** 2
 - **Last commit:** docs(readme): document model semantics + sigma-gen CLI (2026-12-20)
