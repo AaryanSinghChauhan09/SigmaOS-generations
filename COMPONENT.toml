@@ -3,7 +3,7 @@
 # ---
 
 [component]
-name = "generations"
+name = "SigmaOS-generations"
 kind = "storage"
 version = "0.1.0"
 format = "source"
